@@ -1,0 +1,32 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Deployment requirements only (xgboost-cpu), plus pytest. Not the dev freeze.
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest==9.1.1
+
+      # No data/ folder in the repo: the app smoke tests point TRI_DATA_DIR at an empty temp
+      # folder, so everything runs against the committed models and aggregates only.
+      - name: Run tests
+        run: python -m pytest -q
