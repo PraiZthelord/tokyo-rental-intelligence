@@ -117,7 +117,8 @@ def render_map(lang):
 			record = row.iloc[0]
 			if record["status"] == "ok":
 				columns = st.columns(3)
-				columns[0].metric(t(lang, "map_n"), f"{record['n']:,}")
+				# n is float after the merge in map_frame (NaN for no_data rows); "ok" rows always have a count.
+				columns[0].metric(t(lang, "map_n"), f"{int(record['n']):,}")
 				columns[1].metric(
 					t(lang, "map_median_rent"), f"{record['median_rent']:,.0f}"
 				)

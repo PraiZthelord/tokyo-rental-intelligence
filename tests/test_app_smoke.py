@@ -88,3 +88,15 @@ def test_invalid_area_shows_translated_error(app, lang):
 	_press(at, t(lang, "estimate_rent"))
 	assert [e.value for e in at.error] == [t(lang, "area_positive")]
 	assert not at.metric
+
+
+@pytest.mark.parametrize("lang", ["en", "ja"])
+def test_map_listings_count_has_no_decimal(app, lang):
+	at = app(lang)
+	# The map's municipality selectbox starts empty (index=None); the sidebar one has a value.
+	box = next(s for s in at.selectbox if s.label == t(lang, "map_select") and s.value is None)
+	box.set_value("新宿区").run()
+	assert not at.exception, [e.value for e in at.exception]
+	counts = [m.value for m in at.metric if m.label == t(lang, "map_n")]
+	assert len(counts) == 1, [m.label for m in at.metric]
+	assert "." not in counts[0] and counts[0].replace(",", "").isdigit(), counts[0]

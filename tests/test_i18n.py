@@ -87,3 +87,15 @@ def test_placeholders_match():
 		if _placeholders(TEXT["en"][key]) != _placeholders(TEXT["ja"][key])
 	}
 	assert not mismatched, mismatched
+
+
+@pytest.mark.parametrize("key", ["comparables_unavailable", "recommender_unavailable"])
+def test_demo_notices_address_visitors(key):
+	en, ja = TEXT["en"][key], TEXT["ja"][key]
+	assert "public demo" in en and "private listing-level data" in en, en
+	assert "公開デモ" in ja and "非公開" in ja, ja
+	assert "clone" not in en.lower() and "クローン" not in ja
+
+
+def test_stories_label_matches_factor_name_in_japanese():
+	assert TEXT["ja"]["stories_above"] == TEXT["ja"]["factor_stories"] == "建物の階数"
