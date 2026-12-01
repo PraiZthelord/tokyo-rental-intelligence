@@ -632,3 +632,8 @@ Composite building key (normalized title + municipality + town + stories + age; 
 - README coverage table replaced with these numbers; the "not re-measured after tuning" gap removed; the under-covered slices are listed as a known gap instead.
 - Added `tests/test_calibration.py` (structure of calibration.json).
 - Note: nbconvert ran the notebook on the global Python (scikit-learn 1.8.0), not the venv (1.9.1). Fold fits are internally consistent; loading the shipped models only raised version warnings.
+## 2026-12-01: i18n hardening
+
+### Decisions
+- `translate_note()` (app/ui_text.py) matches the English sentences that `recommend()` builds and replaces them with i18n keys. This is a deliberate stopgap so `recommend()` stays unchanged; a guard test fails if the English wording in src/recommender.py changes. A cleaner design would have `recommend()` return note codes with parameters (e.g. `("gap_excluded", {"n": 12, "pct": 30})`) instead of English text (future work).
+- The ranking note now says the score compares the asking rent with the model's estimate (not "similar listings"), and the gap note states the direction (asking rent more than 30% below the estimate). The old English note's "not a guarantee of a good deal" was replaced, following the no-"deal" wording rule.

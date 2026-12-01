@@ -15,6 +15,8 @@ if str(ROOT) not in sys.path:
 from src.map_data import map_frame
 from app.i18n import t
 
+# map_frame() status values for grey (not coloured) municipalities -> hover text keys.
+STATUS_KEYS = {"low_sample": "map_status_low_sample", "no_data": "map_status_no_data"}
 
 @st.cache_data
 def _load_geojson():
@@ -82,9 +84,12 @@ def render_map(lang):
 		featureidkey="properties.ward_ja",
 		color="value",
 		color_continuous_scale="YlOrRd",
-		hover_data=["n", "status"],
+		hover_name="municipality",
+		hover_data={"municipality": False, "value": ":,.0f", "n": ":,.0f"},
+		labels={"value": metric_label, "n": t(lang, "map_n")},
 	)
 	if not unavailable.empty:
+		status_text = unavailable["status"].map(lambda s: t(lang, STATUS_KEYS[s]))
 		fig.add_trace(
 			go.Choropleth(
 				geojson=geojson,
@@ -93,7 +98,8 @@ def render_map(lang):
 				featureidkey="properties.ward_ja",
 				colorscale=[[0, "#cccccc"], [1, "#cccccc"]],
 				showscale=False,
-				hoverinfo="skip",
+				text=status_text,
+				hovertemplate="<b>%{location}</b><br>%{text}<extra></extra>",
 			)
 		)
 	fig.update_coloraxes(

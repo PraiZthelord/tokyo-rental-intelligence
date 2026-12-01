@@ -1,6 +1,13 @@
+import ast
+import string
+from pathlib import Path
+
 import pytest
 
 from app.i18n import TEXT, t
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_FILES = sorted(p for p in (ROOT / "app").glob("*.py") if p.name != "i18n.py")
 
 
 def test_same_keys():
@@ -21,16 +28,62 @@ def test_no_forbidden_words():
 	assert all(
 		word not in value.lower()
 		for value in TEXT["en"].values()
-		for word in ("overpriced", "underpriced")
+		for word in ("overpriced", "underpriced", "bargain", "deal")
 	)
 
 
-import re
-from pathlib import Path
-from app.i18n import TEXT
+def _literal_keys(node):
+	"""String literals a t() key argument can evaluate to (constants and both if/else branches)."""
+	if isinstance(node, ast.Constant) and isinstance(node.value, str):
+		return {node.value}
+	if isinstance(node, ast.IfExp):
+		return _literal_keys(node.body) | _literal_keys(node.orelse)
+	return set()
+
+
+def _scan_app():
+	"""Return (keys passed literally to t(), string values of dict literals) across app/*.py.
+
+	Parsing the AST covers both quote styles and t() calls inside f-strings. Dict values are
+	included so that mappings like {"above": "label_above"} later passed as t(lang, key) count.
+	"""
+	literal, dict_values = set(), set()
+	for path in APP_FILES:
+		for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+			if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "t" and len(node.args) >= 2:
+				literal |= _literal_keys(node.args[1])
+			elif isinstance(node, ast.Dict):
+				dict_values |= {v.value for v in node.values if isinstance(v, ast.Constant) and isinstance(v.value, str)}
+	return literal, dict_values
+
+
+def test_scan_covers_main_and_map_tab():
+	names = {p.name for p in APP_FILES}
+	assert {"main.py", "map_tab.py"} <= names
+
 
 def test_all_used_keys_exist():
-    src = Path("app/main.py").read_text(encoding="utf-8")
-    used = set(re.findall(r't\(lang,\s*"(\w+)"\)', src))
-    assert used <= set(TEXT["en"]), sorted(used - set(TEXT["en"]))
-    assert used <= set(TEXT["ja"]), sorted(used - set(TEXT["ja"]))
+	literal, _ = _scan_app()
+	assert literal, "no t() calls found"
+	for language in ("en", "ja"):
+		missing = sorted(literal - set(TEXT[language]))
+		assert not missing, f"keys used in app/ but missing from {language}: {missing}"
+
+
+def test_no_unused_keys():
+	literal, dict_values = _scan_app()
+	unused = sorted(set(TEXT["en"]) - literal - dict_values)
+	assert not unused, f"keys defined in i18n.py but never used in app/: {unused}"
+
+
+def _placeholders(text):
+	return {field for _, field, _, _ in string.Formatter().parse(text) if field is not None}
+
+
+def test_placeholders_match():
+	mismatched = {
+		key: (_placeholders(TEXT["en"][key]), _placeholders(TEXT["ja"][key]))
+		for key in TEXT["en"]
+		if _placeholders(TEXT["en"][key]) != _placeholders(TEXT["ja"][key])
+	}
+	assert not mismatched, mismatched

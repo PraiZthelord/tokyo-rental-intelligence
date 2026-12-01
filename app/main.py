@@ -1,5 +1,6 @@
 """Streamlit interface for the rental valuation and comparable-search tools."""
 
+import logging
 import sys
 from pathlib import Path
 
@@ -13,11 +14,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.i18n import t
 from app.map_tab import render_map
+from app.ui_text import translate_note, translate_table
 from src.comps import SimilarFinder
 from src.parsers import parse_rooms
 from src.predict import valuate
 
 
+logger = logging.getLogger(__name__)
 DATA_DIR = PROJECT_ROOT / "data"
 LISTINGS_PATH = DATA_DIR / "interim" / "listings_parsed_v7.csv"
 LAYOUTS = ["ワンルーム", "1K", "1DK", "1LDK", "2K", "2DK", "2LDK", "3K", "3DK", "3LDK", "4LDK"]
@@ -45,7 +48,6 @@ def load_finder() -> SimilarFinder:
 	return SimilarFinder(pd.read_csv(LISTINGS_PATH, usecols=required))
 
 
-st.set_page_config(page_title="Tokyo Rental Intelligence", page_icon="🏠")
 lang = st.radio(
 	"Language",
 	["en", "ja"],
@@ -53,6 +55,7 @@ lang = st.radio(
 	horizontal=True,
 	label_visibility="collapsed",
 )
+st.set_page_config(page_title=t(lang, "title"), page_icon="🏠")
 st.title(t(lang, "title"))
 
 from src.recommender import recommend
@@ -106,16 +109,17 @@ with tabs[0]:
 				st.session_state.comparables = load_finder().find(attrs)
 			else:
 				st.session_state.comparables = None
-		except Exception as exc:
-			st.error(f"{t(lang, 'error')}: {type(exc).__name__}: {exc}")
+		except Exception:
+			logger.exception("valuation failed for %s", attrs)
+			st.error(t(lang, "error_generic"))
 	result = st.session_state.result
 	comparables = st.session_state.comparables
 	if result is not None:
 		st.metric(t(lang, "estimated_monthly_rent"), f"¥{result['estimate']:,.0f}")
 		st.write(f"{t(lang, 'interval_80')}: ¥{result['lo']:,.0f} – ¥{result['hi']:,.0f}")
-		if "label" in result:
-			position_key = {"above": "label_above", "within": "label_within", "below": "label_below"}.get(result["position"], result["position"])
-			st.write(f"{t(lang, 'position')}: {t(lang, position_key)} | {t(lang, 'gap')}: {result['gap_pct']:+.1%} | {t(lang, 'label')}: {result['label']}")
+		if "position" in result:
+			position_key = {"above": "label_above", "within": "label_within", "below": "label_below"}[result["position"]]
+			st.write(f"{t(lang, 'position')}: {t(lang, position_key)} | {t(lang, 'gap')}: {result['gap_pct']:+.1%}")
 		if result["confidence"] == "low":
 			st.warning(t(lang, "low_confidence"))
 		if comparables is not None:
@@ -130,6 +134,7 @@ with tabs[0]:
 			else:
 				st.info(t(lang, "comparables_unavailable"))
 		st.caption(t(lang, "results_disclaimer"))
+	st.caption(t(lang, "limits"))
 
 with tabs[1]:
 	valuation_path = PROJECT_ROOT / "data" / "interim" / "valuation_table.csv"
@@ -166,11 +171,17 @@ with tabs[1]:
 				if layouts: prefs["madori"] = layouts
 				if selected_municipalities: prefs["municipalities"] = selected_municipalities
 				weights = {"value": value_weight / weight_sum, "walk": walk_weight / weight_sum, "age": age_weight / weight_sum, "area": area_weight / weight_sum}
-				result, note = recommend(val, prefs, weights)
+				try:
+					result, note = recommend(val, prefs, weights)
+				except Exception:
+					logger.exception("recommend failed for %s", prefs)
+					st.error(t(lang, "error_generic"))
+					st.stop()
+				note = translate_note(lang, note)
 				if result is None or len(result) == 0:
 					st.info(note)
 				else:
-					st.dataframe(result)
+					st.dataframe(translate_table(lang, result))
 					st.caption(note)
 
 with tabs[2]:
