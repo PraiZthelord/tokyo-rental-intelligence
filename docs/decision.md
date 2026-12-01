@@ -576,7 +576,7 @@ Composite building key (normalized title + municipality + town + stories + age; 
 ## Map boundaries
 - Source: <where you downloaded it>, licence: <licence>. Credit shown in the map tab.
 - Dropped 所属未定地 (placeholder) and 9 island municipalities (島嶼部): almost no listings, and they would shrink the map.
-- Simplified with shapely (tolerance 0.0005) to keep load time low. Raw file stays in data/raw (gitignored).
+- Simplified to keep load time low (method corrected 2026-12-01: see the next section). Raw file stays in data/raw (gitignored).
 - Join key: ward_ja == municipality.
 
 ## 2026-10-31: Map tab prototype
@@ -585,7 +585,7 @@ Composite building key (normalized title + municipality + town + stories + age; 
 - Source: TODO (where the GeoJSON came from). Licence: TODO. Must be confirmed and credited before the public demo goes live.
 - The raw file (63 features) stays in data/raw (gitignored); only the simplified version is committed as app/data/tokyo_simplified.geojson.
 - Dropped the placeholder feature 所属未定地 (code None) and the 9 island municipalities (島嶼部). Almost no listings there, and their extent shrinks the map of mainland Tokyo to a dot. Result: 53 features.
-- Simplified with shapely (tolerance 0.0005, topology preserved), coordinates rounded to 5 decimals.
+- Corrected 2026-12-01 (checked against the raw file): the committed file was made by `prepare_geojson()` in scripts/prep_geojson.py, a pure-Python Ramer-Douglas-Peucker per ring at tolerance 0.0001 degrees (endpoints kept, no topology handling). Coordinates are **not** rounded (up to 15 decimals); the top-level `crs` and all five properties (ward_ja, ward_en, area_ja, area_en, code) are kept. 240,023 points in the raw file -> 12,758 committed (53 features, ~300 KB). Rerunning `python scripts/prep_geojson.py data/raw/tokyo.geojson` reproduces it byte for byte. The earlier note here ("shapely, tolerance 0.0005, topology preserved, rounded to 5 decimals") described a dead nested function in the script that never produced this file; it was removed.
 - The file's CRS label says EPSG:900913, but the coordinates are lon/lat degrees. Plotly renders it correctly.
 - Join key: properties.ward_ja == municipality. Checked: all municipalities in the stats are on the map; only 檜原村 is on the map without stats (below min_n=100).
 

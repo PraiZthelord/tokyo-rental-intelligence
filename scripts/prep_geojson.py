@@ -1,7 +1,13 @@
-"""Prepare the municipality GeoJSON used by the application."""
-import sys
-from shapely.geometry import mapping, shape
+"""Prepare the municipality GeoJSON used by the application.
+
+Usage: python scripts/prep_geojson.py [path/to/raw.geojson]   (default: data/raw/tokyo.geojson)
+
+Drops the placeholder feature and the island municipalities, simplifies each ring with
+Ramer-Douglas-Peucker (tolerance 0.0001 degrees, endpoints kept), and keeps the source
+crs and all feature properties. Coordinates are not rounded.
+"""
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -76,8 +82,8 @@ def _simplify_geometry(geometry: dict[str, Any], tolerance: float) -> dict[str, 
     return result
 
 
-def prepare_geojson(tolerance: float = 0.0001) -> None:
-    source = json.loads(SOURCE.read_text(encoding="utf-8-sig"))
+def prepare_geojson(source_path: Path = SOURCE, tolerance: float = 0.0001) -> dict[str, Any]:
+    source = json.loads(Path(source_path).read_text(encoding="utf-8-sig"))
     features = [
         {
             **feature,
@@ -96,56 +102,16 @@ def prepare_geojson(tolerance: float = 0.0001) -> None:
         json.dumps(output, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
-
-    def main() -> None:
-        source = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-        project_root = Path(__file__).resolve().parents[1]
-        destination = project_root / "app" / "data" / "tokyo_simplified.geojson"
-
-        def round_coordinates(value):
-            if isinstance(value, (list, tuple)):
-                if value and isinstance(value[0], (int, float)):
-                    return [round(number, 5) for number in value]
-                return [round_coordinates(item) for item in value]
-            return value
-
-        features = []
-        for feature in source["features"]:
-            properties = feature.get("properties", {})
-            if properties.get("code") is None or properties.get("area_ja") == "島嶼部":
-                continue
-
-            simplified = shape(feature["geometry"]).simplify(
-                0.0005,
-                preserve_topology=True,
-            )
-            geometry = mapping(simplified)
-            geometry["coordinates"] = round_coordinates(geometry["coordinates"])
-            features.append(
-                {
-                    "type": "Feature",
-                    "geometry": geometry,
-                    "properties": {
-                        key: properties.get(key)
-                        for key in ("ward_ja", "ward_en", "area_ja", "code")
-                    },
-                }
-            )
-
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(
-            json.dumps(
-                {"type": "FeatureCollection", "features": features},
-                ensure_ascii=False,
-                separators=(",", ":"),
-            ),
-            encoding="utf-8",
-        )
-        print(f"{len(features)} features kept; {destination.stat().st_size / 1024:.2f} KB")
+    return output
 
 
-    if __name__ == "__main__":
-        main()
+def main(argv: list[str]) -> int:
+    source = Path(argv[1]) if len(argv) > 1 else SOURCE
+    output = prepare_geojson(source)
+    size_kb = DESTINATION.stat().st_size / 1024
+    print(f"{len(output['features'])} features written to {DESTINATION.relative_to(PROJECT_ROOT)} ({size_kb:.2f} KB)")
+    return 0
+
 
 if __name__ == "__main__":
-    prepare_geojson()
+    sys.exit(main(sys.argv))
