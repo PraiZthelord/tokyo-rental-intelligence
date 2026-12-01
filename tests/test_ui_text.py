@@ -106,3 +106,19 @@ def test_table_position_values_translated_in_japanese():
 	values = set(shown.iloc[:, list(out.columns).index("position")])
 	assert values and not any(ASCII_WORD.search(v) for v in values), values
 	assert not any(ASCII_WORD.search(c) for c in shown.columns), list(shown.columns)
+
+
+def test_every_explain_group_has_a_factor_key():
+	from app.ui_text import FACTOR_KEYS
+	from src.explain import GROUP_OF, ONE_HOT_PREFIXES
+	assert set(GROUP_OF.values()) | set(ONE_HOT_PREFIXES.values()) == set(FACTOR_KEYS)
+
+
+@pytest.mark.parametrize("lang", ["en", "ja"])
+def test_format_drivers_signed_percent(lang):
+	from app.ui_text import format_drivers
+	lines = format_drivers(lang, [("municipality", 11.84), ("area", -4.8), ("walk", 0.04)])
+	assert lines[0].endswith(": +11.8%") and lines[1].endswith(": -4.8%") and lines[2].endswith(": +0.0%")
+	assert "¥" not in "".join(lines)
+	if lang == "ja":
+		assert lines[0].startswith("市区町村") and not ASCII_WORD.search("".join(lines))

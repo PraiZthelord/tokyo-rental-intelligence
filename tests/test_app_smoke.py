@@ -66,6 +66,22 @@ def test_predictor_shows_estimate_and_interval(app, lang):
 
 
 @pytest.mark.parametrize("lang", ["en", "ja"])
+def test_predictor_shows_main_factors(app, lang):
+	from app.ui_text import FACTOR_KEYS
+
+	at = app(lang)
+	_press(at, t(lang, "estimate_rent"))
+	texts = [m.value for m in at.markdown]
+	assert f"**{t(lang, 'factors_title')}**" in texts
+	factor_list = next(s for s in texts if s.startswith("- "))
+	lines = factor_list.splitlines()
+	names = {t(lang, key) for key in FACTOR_KEYS.values()}
+	assert len(lines) == 5
+	assert all(line[2:].split(": ")[0] in names and line.endswith("%") for line in lines), lines
+	assert t(lang, "factors_caption") in [c.value for c in at.caption]
+
+
+@pytest.mark.parametrize("lang", ["en", "ja"])
 def test_invalid_area_shows_translated_error(app, lang):
 	at = app(lang)
 	next(n for n in at.number_input if n.label == t(lang, "area_m2")).set_value(0.0)

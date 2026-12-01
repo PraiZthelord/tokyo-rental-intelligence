@@ -8,6 +8,23 @@ import re
 
 from app.i18n import t
 
+# src/explain.py group names -> display keys for the "Main factors" list.
+FACTOR_KEYS = {
+	"area": "factor_area",
+	"age": "factor_age",
+	"floor": "factor_floor",
+	"stories": "factor_stories",
+	"walk": "factor_walk",
+	"layout": "factor_layout",
+	"municipality": "factor_municipality",
+}
+
+
+def format_drivers(lang, drivers):
+	"""Lines like 'Area: +12.3%' for top_drivers() output (signed percent, never yen)."""
+	return [f"{t(lang, FACTOR_KEYS[group])}: {effect:+.1f}%" for group, effect in drivers]
+
+
 FILTER_KEYS = {
 	"max_rent": "rec_filter_max_rent",
 	"min_area": "rec_filter_min_area",

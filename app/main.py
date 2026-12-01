@@ -15,8 +15,9 @@ if str(PROJECT_ROOT) not in sys.path:
 from app.data_paths import data_available, data_dir, listings_path, valuation_path
 from app.i18n import t
 from app.map_tab import render_map
-from app.ui_text import translate_note, translate_table
+from app.ui_text import format_drivers, translate_note, translate_table
 from src.comps import SimilarFinder
+from src.explain import top_drivers
 from src.parsers import parse_rooms
 from src.predict import valuate
 from src.recommender import recommend
@@ -106,6 +107,7 @@ with tabs[0]:
 		try:
 			r = valuate(attrs, asking_rent or None)
 			st.session_state.result = r
+			st.session_state.drivers = top_drivers(attrs, k=5)["drivers"]
 			if data_available(LISTINGS_PATH):
 				st.session_state.comparables = load_finder().find(attrs)
 			else:
@@ -121,6 +123,11 @@ with tabs[0]:
 		if "position" in result:
 			position_key = {"above": "label_above", "within": "label_within", "below": "label_below"}[result["position"]]
 			st.write(f"{t(lang, 'position')}: {t(lang, position_key)} | {t(lang, 'gap')}: {result['gap_pct']:+.1%}")
+		drivers = st.session_state.get("drivers")
+		if drivers:
+			st.markdown(f"**{t(lang, 'factors_title')}**")
+			st.markdown("\n".join(f"- {line}" for line in format_drivers(lang, drivers)))
+			st.caption(t(lang, "factors_caption"))
 		if result["confidence"] == "low":
 			st.warning(t(lang, "low_confidence"))
 		if comparables is not None:
