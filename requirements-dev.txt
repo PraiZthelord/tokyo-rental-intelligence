@@ -109,7 +109,7 @@ soupsieve==2.10
 stack-data==0.6.3
 starlette==1.9.0
 plotly==7.1.0
-streamlit==1.62.0
+streamlit==1.66.1
 terminado==0.18.1
 threadpoolctl==3.7.0
 tinycss2==1.5.1
@@ -127,4 +127,4 @@ webencodings==0.6.1
 websocket-client==1.9.2
 websockets==16.0
 widgetsnbextension==4.0.16
-xgboost-cpu==3.4.1
+xgboost==3.4.1
