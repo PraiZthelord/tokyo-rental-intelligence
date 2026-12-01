@@ -600,3 +600,35 @@ Composite building key (normalized title + municipality + town + stories + age; 
 
 ### Deployment decision (planned)
 - The public demo shows aggregates and the predictor only. The recommender and comparables use listing-level data derived from SUUMO, so they stay local (DEMO_MODE hides them).
+
+## 2026-12-01: Calibration re-check with the tuned quantile models (notebook 10)
+
+### Why
+- The README coverage figures came from the untuned run (notebook 06). The shipped `models/calibration.json` (notebook 08) uses the tuned params, but its 0.800 coverage was measured on the same slice it was fitted on, so it was not an independent check.
+
+### Method
+- `GroupKFold(5)` on `group_coarse`. In each training fold: grouped 80/20 split (`GroupShuffleSplit`, random_state 0), tuned q10/q50/q90 fitted on the 80%, Mondrian CQR quantiles by predicted-price band on the 20% (min 200 per band), applied to the held-out test fold.
+- "Before" = the same tuned models fitted on the full training fold, no conformal adjustment (same definition as notebook 06).
+- Bands follow `src/predict.py` (`< 80,000`, `<= 150,000`, else `>150k`). Notebook 08 used `[80k, 150k)`; this differs only at exactly ¥150,000.
+
+### Results (out of fold, 183,490 rows)
+| Slice | n | Before | After | Median width before -> after |
+|---|---|---|---|---|
+| Overall | 183,490 | 74.1% | 79.6% | 29.2% -> 33.0% |
+| Predicted <80k | 84,466 | 75.1% | 79.5% | 29.0% -> 32.3% |
+| Predicted 80-150k | 79,155 | 75.5% | 79.8% | 29.7% -> 32.6% |
+| Predicted >150k | 19,869 | 64.8% | 79.3% | 27.5% -> 38.8% |
+| True >150k | 21,018 | 62.1% | 74.2% | |
+| Area >80 m² | 4,805 | 65.7% | 75.2% | 36.5% -> 45.7% |
+| town_village | 317 | 39.8% | 48.6% | 36.4% -> 42.7% |
+
+- Folds after calibration: 77.3% to 80.8%. q50 MAE out of fold: 11,321 (pre-tuning q50: 13,037).
+- The tuned quantile models under-cover before calibration (74.1% vs 79.9% untuned), so the conformal step matters more now. After calibration, every predicted band is near target, and the intervals are narrower than in the untuned run (median width 33.0% vs 40.2%).
+- Still under target: >80 m² (75.2%), true >150k (74.2%), town_village (48.6%, n=317).
+- Per-fold q: <80k 0.0151-0.0232, 80-150k 0.0075-0.0239, >150k 0.0487-0.0783.
+
+### Decision
+- Recomputed calibration on notebook 08's split with the shipped models: <80k 0.019602, 80-150k 0.021993, >150k 0.053750, q_global 0.024391 (shipped: 0.019587, 0.021978, 0.053374, 0.024386). Difference <= 0.0004, so `models/calibration.json` is kept unchanged.
+- README coverage table replaced with these numbers; the "not re-measured after tuning" gap removed; the under-covered slices are listed as a known gap instead.
+- Added `tests/test_calibration.py` (structure of calibration.json).
+- Note: nbconvert ran the notebook on the global Python (scikit-learn 1.8.0), not the venv (1.9.1). Fold fits are internally consistent; loading the shipped models only raised version warnings.

@@ -79,21 +79,32 @@ rent, and large units (>80 m²) and the luxury tail are the hardest.
 A random split makes the tree models look better than they are, and it flips the ranking: RF wins
 under KFold, XGBoost under GroupKFold. Model choice uses GroupKFold.
 
-**80% interval coverage, before and after calibration** (quantile XGBoost on log rent, Mondrian
-conformal calibration by predicted-price band; GroupKFold, untuned quantile models, pre-tuning run):
+**80% interval coverage, before and after calibration** (quantile XGBoost on log rent with the
+tuned parameters, Mondrian conformal calibration by predicted-price band; measured out of fold
+under GroupKFold, so the calibration never saw the rows it is scored on;
+`notebooks/10_calibration_tuned.ipynb`):
 
 | Slice | Before | After |
 |---|---|---|
-| Overall | 79.9% | 80.2% |
-| Predicted rent >150k | 73.4% | 80.2% |
-| True rent >150k | 68.4% | 73.1% |
-| Area >80 m² | 74.4% | 77.9% |
-| Town/village (n=317) | 28.7% | 28.1% |
-| Median interval width (% of estimate) | 39.8% | 40.2% |
+| Overall | 74.1% | 79.6% |
+| Predicted rent <80k | 75.1% | 79.5% |
+| Predicted rent 80-150k | 75.5% | 79.8% |
+| Predicted rent >150k | 64.8% | 79.3% |
+| True rent >150k | 62.1% | 74.2% |
+| Area >80 m² | 65.7% | 75.2% |
+| Town/village (n=317) | 39.8% | 48.6% |
+| Median interval width (% of estimate) | 29.2% | 33.0% |
+
+"Before" is the same tuned quantile models fitted on the full training fold, without the
+conformal adjustment. Coverage after calibration ranges from 77.3% to 80.8% across folds. An
+earlier run with untuned quantile models reached 80.2% after calibration with a median width of
+40.2%, so tuning gives narrower intervals at about the same coverage.
 
 Conformal calibration guarantees coverage by predicted band, not by true rent. Town/village
-listings are not fixed by price-band calibration, so the app labels them, and units over 80 m²,
-as low confidence. The interval file the app ships with is discussed under Known gaps.
+listings and large units are not fixed by price-band calibration, so the app labels them as low
+confidence. The shipped `models/calibration.json` uses the same procedure on a single grouped
+80/20 split of all rows. Recomputing it on that split gives values within 0.0004 of the shipped
+ones, so it was kept unchanged.
 
 ![Median rent by walk time to the nearest station](docs/walk_vs_rent.png)
 
@@ -130,11 +141,8 @@ Each prediction and success criterion was written down before the test. Full det
 ## Known gaps
 
 - Boundary data: source and licence being confirmed (TODO before wider sharing)
-- Out-of-fold interval coverage was not re-measured with the tuned parameters. The coverage
-  table above comes from the pre-tuning run. The calibration the app ships with
-  (`models/calibration.json`, from `notebooks/08_final_fit.ipynb`) uses the tuned parameters but
-  was fitted on a single grouped 80/20 split, and its 80.0% coverage is measured on that same
-  calibration slice.
+- Interval coverage is below the 80% target for units over 80 m² (75.2%), true rents above
+  ¥150k (74.2%) and town/village listings (48.6%, n=317).
 - Screenshots in `docs/img/` are not added yet.
 
 ## How to run and test
@@ -150,7 +158,7 @@ python -m pytest
 ```
 
 Without `data/interim/`, the app runs in the same mode as the public demo. The notebooks in
-`notebooks/` (01 audit → 09 valuation table) need the private raw data and will not run from a
+`notebooks/` (01 audit → 10 calibration check) need the private raw data and will not run from a
 clone.
 
 ## Data and privacy
