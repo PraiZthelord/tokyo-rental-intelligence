@@ -85,6 +85,20 @@ def test_readme_translations_have_same_results_numbers():
     assert en == ja, {"only_en": sorted(en - ja), "only_ja": sorted(ja - en)}
 
 
+def test_readme_credits_name_boundary_source_with_same_numbers():
+    en = _results_numbers("README.md", "\n## Credits\n")
+    ja = _results_numbers("README.ja.md", "\n## クレジット\n")
+    assert "1.0" in en, "PDL1.0 missing from the English credits"
+    assert en == ja, {"only_en": sorted(en - ja), "only_ja": sorted(ja - en)}
+    for name, credit in (("README.md", "Global Map Japan © Geospatial Information Authority of Japan"),
+                         ("README.ja.md", "地球地図日本 © 国土地理院")):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert credit in text, f"boundary credit missing from {name}"
+        assert "https://github.com/dataofjapan/land" in text
+        assert "https://www.gsi.go.jp/kankyochiri/gm_jpn.html" in text
+        assert "being confirmed" not in text and "確認中" not in text, f"stale TODO in {name}"
+
+
 @pytest.mark.parametrize("path", CLEARED_NOTEBOOKS)
 def test_listing_notebooks_have_no_outputs(path):
     nb = json.loads((ROOT / path).read_text(encoding="utf-8"))

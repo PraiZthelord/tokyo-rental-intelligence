@@ -148,7 +148,6 @@ Each prediction and success criterion was written down before the test. Full det
 
 ## Known gaps
 
-- Boundary data: source and licence being confirmed (TODO before wider sharing)
 - Interval coverage is below the 80% target for units over 80 m² (75.2%), true rents above
   ¥150k (74.2%) and town/village listings (48.6%, n=317).
 
@@ -192,5 +191,5 @@ unexpected model file, a listing URL or ID, or notebook output from those notebo
 ## Credits
 
 - Listing data: derived from SUUMO rental listings (not redistributed).
-- Boundary data: source and licence being confirmed (TODO before wider sharing)
+- Municipal boundaries: Global Map Japan © Geospatial Information Authority of Japan (https://www.gsi.go.jp/kankyochiri/gm_jpn.html), used under the GSI Content Terms of Use (PDL1.0), as converted by dataofjapan/land (https://github.com/dataofjapan/land, `tokyo.geojson`). Simplified and filtered (island municipalities and the unassigned area removed) by the author of this project; not produced by GSI.
 - Built with pandas, NumPy, scikit-learn, XGBoost, Streamlit and Plotly.

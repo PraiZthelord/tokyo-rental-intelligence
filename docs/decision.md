@@ -576,7 +576,7 @@ Composite building key (normalized title + municipality + town + stories + age; 
 - Public demo still needs a stripped table (no `jnc`, titles, URLs or `building_key`); decide at deployment time.
 
 ## Map boundaries
-- Source: <where you downloaded it>, licence: <licence>. Credit shown in the map tab.
+- Source: Global Map Japan (GSI), via dataofjapan/land. Full provenance, terms and open points: "2026-12-01: Boundary data provenance" below. Credit shown in the map tab and in both READMEs.
 - Dropped 所属未定地 (placeholder) and 9 island municipalities (島嶼部): almost no listings, and they would shrink the map.
 - Simplified to keep load time low (method corrected 2026-12-01: see the next section). Raw file stays in data/raw (gitignored).
 - Join key: ward_ja == municipality.
@@ -584,7 +584,7 @@ Composite building key (normalized title + municipality + town + stories + age; 
 ## 2026-10-31: Map tab prototype
 
 ### Map boundaries
-- Source: TODO (where the GeoJSON came from). Licence: TODO. Must be confirmed and credited before the public demo goes live.
+- Source and licence: resolved 2026-12-01, see "2026-12-01: Boundary data provenance".
 - The raw file (63 features) stays in data/raw (gitignored); only the simplified version is committed as app/data/tokyo_simplified.geojson.
 - Dropped the placeholder feature 所属未定地 (code None) and the 9 island municipalities (島嶼部). Almost no listings there, and their extent shrinks the map of mainland Tokyo to a dot. Result: 53 features.
 - Corrected 2026-12-01 (checked against the raw file): the committed file was made by `prepare_geojson()` in scripts/prep_geojson.py, a pure-Python Ramer-Douglas-Peucker per ring at tolerance 0.0001 degrees (endpoints kept, no topology handling). Coordinates are **not** rounded (up to 15 decimals); the top-level `crs` and all five properties (ward_ja, ward_en, area_ja, area_en, code) are kept. 240,023 points in the raw file -> 12,758 committed (53 features, ~300 KB). Rerunning `python scripts/prep_geojson.py data/raw/tokyo.geojson` reproduces it byte for byte. The earlier note here ("shapely, tolerance 0.0005, topology preserved, rounded to 5 decimals") described a dead nested function in the script that never produced this file; it was removed.
@@ -656,3 +656,28 @@ Composite building key (normalized title + municipality + town + stories + age; 
 ### Modelling note: zeros in sparse input count as missing
 - The pipeline's ColumnTransformer outputs a sparse matrix, and XGBoost treats unstored entries as missing. So for this model a value of 0 (age 0 = 新築, floor 0, has_X = 0) takes the "missing" branch of each split. This is consistent between training and prediction, so predictions are correct as trained; explain.py passes the same sparse matrix to keep contributions faithful.
 - Densifying the matrix changes predictions: measured 0.47 log units on the 世田谷区 25 m² 1K example. The model is not changed for this; any future retraining should decide explicitly how zeros should be treated.
+
+## 2026-12-01: Boundary data provenance
+
+### The file
+- `data/raw/tokyo.geojson` (gitignored): 6,611,773 bytes, sha256 `21bd8dc0e8eb8577f368328328cb4dac8e6ea26a9da8cdba55b58cfadbd361fa`. 63 features, properties `ward_ja, ward_en, area_ja, area_en, code`, CRS label `urn:ogc:def:crs:EPSG::900913` (coordinates are lon/lat degrees, see above).
+- Downloaded 2026-10-30 (12:46 UTC) from https://github.com/dataofjapan/land/blob/master/tokyo.geojson. Evidence: the browser download history records that page as the download's tab URL, the file's Windows download tag records host github.com, and the copy in the Downloads folder has the same sha256.
+- Checked 2026-12-01: byte-identical (`cmp`, same sha256) to https://raw.githubusercontent.com/dataofjapan/land/master/tokyo.geojson. The upstream file was last changed in commit `e34e05c` (2014-05-29).
+
+### Upstream
+- dataofjapan/land README (https://github.com/dataofjapan/land/blob/master/README.md) says tokyo.geojson was converted from the Global Map Japan (地球地図日本) shapefile published by GSI (http://www.gsi.go.jp/kankyochiri/gm_jpn.html), with municipality names (Japanese and English, English per Gazetteer of Japan 2007), area class (都区部/多摩/島嶼部) and local government codes added. It says: 「使用ライセンスは配布元に準じ、非営利目的の場合は「出典元(地球地図日本)の明記」を、営利目的の場合は「出典元(地球地図日本)の明記」と「著作権者(地球地図日本)への利用報告」をお願いいたします。」
+- Which Global Map Japan version dataofjapan converted is **not confirmed** (the README does not say; the conversion is from 2014, before version 2.1 was published in 2015).
+
+### Terms (pages fetched 2026-12-01)
+- http://www.gsi.go.jp/kankyochiri/gm_jpn.html: 「本データには、「国土地理院コンテンツ利用規約」が適用されます。」
+- https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html (令和7年11月20日改正): 「本サイトのコンテンツには特段の記載が無い限り公共データ利用規約（第1.0 版）（PDL1.0）が適用されています。」 Credit: 「コンテンツを利用する際は、出典を記載してください。」 Processing: 「コンテンツを編集・加工等して利用する場合は、上記出典とは別に、編集・加工等を行ったことを記載してください。…なお、編集・加工した情報を、あたかも国土地理院が作成したかのような態様で公表・利用してはいけません。」
+- https://www.gsi.go.jp/kankyochiri/gm_faq.html: 「地球地図日本の場合、商用・非商用に関わらず、出典の記載をお願いしています。」 Credit examples: 「地球地図日本 ©　国土地理院」 / "Global Map Japan ©　Geospatial Information Authority of Japan".
+- PDL1.0 (https://www.digital.go.jp/resources/open_data/public_data_license_v1.0): reproduction, public transmission and adaptation are allowed (「商用利用も可能です。」); processed use must state the processing and who did it; stated to be compatible with CC BY 4.0.
+
+### Processing done in this project
+- `scripts/prep_geojson.py`: dropped 所属未定地 and the 9 island municipalities (63 -> 53 features), simplified each ring with RDP at tolerance 0.0001 degrees. Output: `app/data/tokyo_simplified.geojson`.
+- Credit applied: README (EN/JA, Credits section) and `map_credit` (EN/JA), naming Global Map Japan © GSI, dataofjapan/land, PDL1.0 (README), and that the data was processed by this project and not produced by GSI.
+
+### Open points
+- (a) Usage report: the 2014 dataofjapan README asks commercial users for a usage report (利用報告) to the copyright holder. The current GSI pages fetched above do not mention one; that is not confirmation either way. **Judged not applicable**: this is a non-commercial portfolio project.
+- (b) dataofjapan/land has **no LICENSE file** (GitHub shows no licence), and the names, area classes and codes it added have no separate licence; its README only says the distributor's terms apply.

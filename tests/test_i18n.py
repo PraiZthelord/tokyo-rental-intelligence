@@ -99,3 +99,11 @@ def test_demo_notices_address_visitors(key):
 
 def test_stories_label_matches_factor_name_in_japanese():
 	assert TEXT["ja"]["stories_above"] == TEXT["ja"]["factor_stories"] == "建物の階数"
+
+
+def test_map_credit_names_boundary_source():
+	en, ja = TEXT["en"]["map_credit"], TEXT["ja"]["map_credit"]
+	assert "Global Map Japan © Geospatial Information Authority of Japan" in en, en
+	assert "地球地図日本 © 国土地理院" in ja, ja
+	assert "dataofjapan/land" in en and "dataofjapan/land" in ja
+	assert "TODO" not in en and "being confirmed" not in en and "確認中" not in ja
