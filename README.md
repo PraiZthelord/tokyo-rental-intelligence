@@ -150,15 +150,28 @@ Each prediction and success criterion was written down before the test. Full det
 
 ## How to run and test
 
+Use one virtual environment, `.venv` in the project folder, created with **Python 3.12 or 3.13**
+(XGBoost 3.4.1 needs Python 3.12 or newer). Run the app, the tests **and the notebooks** with this
+venv: the tests check that the installed scikit-learn is the version the models were saved with,
+so a different interpreter (for example a global Python) fails them.
+
 ```bash
-python -m venv .venv
+py -3.13 -m venv .venv                 # macOS/Linux: python3.13 -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt        # app only
-pip install -r requirements-dev.txt    # notebooks and tests
+pip install -r requirements-dev.txt    # development: app, tests and notebooks
+# or: pip install -r requirements.txt  # app only (what the deployment installs)
 
 python -m streamlit run app/main.py
 python -m pytest
+python -m jupyter lab                  # notebooks, using this venv's kernel
 ```
+
+- XGBoost: `requirements-dev.txt` installs the full, GPU-capable `xgboost` (notebooks 07, 08 and
+  10 train with `device="cuda"`); `requirements.txt`, used by the deployment and CI, installs
+  `xgboost-cpu`. Both are version 3.4.1 and load the same model files. Never install both in one
+  environment.
+- CI (`.github/workflows/tests.yml`) runs `pytest -q` on Python 3.13 with `requirements.txt` plus
+  pytest only, without `data/`.
 
 Without `data/interim/`, the app runs in the same mode as the public demo. The notebooks in
 `notebooks/` (01 audit → 10 calibration check) need the private raw data and will not run from a

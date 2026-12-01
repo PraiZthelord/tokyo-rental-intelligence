@@ -147,15 +147,27 @@ conformal 校正が保証するのは予測価格帯ごとのカバー率であ�
 
 ## 実行とテストの方法
 
+仮想環境はプロジェクトフォルダ内の `.venv` ひとつを使い、**Python 3.12 または 3.13** で作成してください
+（XGBoost 3.4.1 は Python 3.12 以上が必要です）。アプリ、テスト、**ノートブック**はすべてこの venv で実行して
+ください。テストは、インストールされている scikit-learn がモデル保存時のバージョンと一致するかを確認するため、
+別のインタープリター（グローバルな Python など）では失敗します。
+
 ```bash
-python -m venv .venv
+py -3.13 -m venv .venv                 # macOS/Linux: python3.13 -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt        # アプリのみ
-pip install -r requirements-dev.txt    # ノートブックとテスト
+pip install -r requirements-dev.txt    # 開発用：アプリ、テスト、ノートブック
+# または: pip install -r requirements.txt  # アプリのみ（デプロイ環境と同じ）
 
 python -m streamlit run app/main.py
 python -m pytest
+python -m jupyter lab                  # ノートブック（この venv のカーネルを使用）
 ```
+
+- XGBoost：`requirements-dev.txt` は GPU 対応の `xgboost` をインストールします（ノートブック 07、08、10 は
+  `device="cuda"` で学習します）。デプロイと CI で使う `requirements.txt` は `xgboost-cpu` をインストールします。
+  どちらもバージョン 3.4.1 で、同じモデルファイルを読み込めます。1 つの環境に両方をインストールしないでください。
+- CI（`.github/workflows/tests.yml`）は、Python 3.13 で `requirements.txt` と pytest のみをインストールし、
+  `data/` なしで `pytest -q` を実行します。
 
 `data/interim/` がない場合、アプリは公開デモと同じ状態で動作します。`notebooks/` のノートブック
 （01 監査 → 10 校正の検証）は非公開の生データが必要なため、クローンしただけでは実行できません。
