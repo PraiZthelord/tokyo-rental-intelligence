@@ -19,11 +19,14 @@ effects relative to the model's baseline (XGBoost contributions; they describe t
 
 **Live demo:** https://tokyo-rental-intelligence.streamlit.app
 
-<!-- Screenshots: add files to docs/img/ and uncomment.
-![Predictor tab](docs/img/predictor.png)
-![Map tab](docs/img/map.png)
-![Recommender tab (local only)](docs/img/recommender_local.png)
--->
+![Predictor tab with an estimate, its prediction interval and the main factors](docs/img/predictor.png)
+*Predictor (live demo): estimate, calibrated prediction interval and main factors for one apartment.*
+
+![Map tab with median rent by municipality and one municipality selected](docs/img/map.png)
+*Map (live demo): median rent by municipality, with one municipality selected.*
+
+![Recommender tab showing its filters and table column headers](docs/img/recommender_local.png)
+*Recommender (local only): not in the public demo because it uses private listing-level data; the screenshot shows the filters and column headers only.*
 
 ## Public demo vs local
 
@@ -148,7 +151,6 @@ Each prediction and success criterion was written down before the test. Full det
 - Boundary data: source and licence being confirmed (TODO before wider sharing)
 - Interval coverage is below the 80% target for units over 80 m² (75.2%), true rents above
   ¥150k (74.2%) and town/village listings (48.6%, n=317).
-- Screenshots in `docs/img/` are not added yet.
 
 ## How to run and test
 
