@@ -12,6 +12,9 @@ The app never labels a listing "overpriced". It is a Streamlit app in English an
 the analysis behind it (hypotheses written down before testing, including the ones that failed) is
 logged in [docs/decision.md](docs/decision.md) and [docs/hypotheses.md](docs/hypotheses.md).
 
+Under each estimate, "Main factors" lists the 5 input groups the model leaned on most, as percent
+effects relative to the model's baseline (XGBoost contributions; they describe the model, not causes of rent).
+
 **Live demo:** https://tokyo-rental-intelligence.streamlit.app
 
 <!-- Screenshots: add files to docs/img/ and uncomment.

@@ -11,6 +11,9 @@ Tokyo Rental Intelligence は、東京の賃貸物件の市区町村・専有面
 その裏付けとなる分析（検証前に書き留めた仮説と、支持されなかったものを含む結果）は
 [docs/decision.md](docs/decision.md) と [docs/hypotheses.md](docs/hypotheses.md)（いずれも英語）に記録しています。
 
+各推定値の下の「主な影響項目」には、モデルの推定に特に大きく影響した入力項目の上位5つを、モデルの基準値に対する影響（％）で
+表示します（XGBoost の寄与度に基づくもので、モデルの使い方を示し、家賃の原因を示すものではありません）。
+
 **ライブデモ：** https://tokyo-rental-intelligence.streamlit.app
 
 <!-- スクリーンショット：docs/img/ にファイルを追加してから、コメントを外してください。

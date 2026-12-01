@@ -639,3 +639,20 @@ Composite building key (normalized title + municipality + town + stories + age; 
 ### Decisions
 - `translate_note()` (app/ui_text.py) matches the English sentences that `recommend()` builds and replaces them with i18n keys. This is a deliberate stopgap so `recommend()` stays unchanged; a guard test fails if the English wording in src/recommender.py changes. A cleaner design would have `recommend()` return note codes with parameters (e.g. `("gap_excluded", {"n": 12, "pct": 30})`) instead of English text (future work).
 - The ranking note now says the score compares the asking rent with the model's estimate (not "similar listings"), and the gap note states the direction (asking rent more than 30% below the estimate). The old English note's "not a guarantee of a good deal" was replaced, following the no-"deal" wording rule.
+
+## 2026-12-01: "Main factors" for the predictor (src/explain.py)
+
+### Method
+- XGBoost's built-in contributions (`Booster.predict(DMatrix(X), pred_contribs=True)`) on the q50 model, no new dependency. `X` is the output of the pipeline's own `pre` ColumnTransformer; feature names come from `pre.get_feature_names_out()` (11 numeric/flag columns + 52 municipality one-hot columns).
+- Contributions are in log rent. Columns are merged into display groups (area, age, floor, stories, walk, layout = n_rooms + has_L/D/K/S + is_1R, municipality = all one-hot columns), and a group's effect is `expm1(sum of its contributions) * 100`: a percent change **relative to the model's baseline** (the bias term, a typical listing). The bias is returned separately, not listed. The app shows the top 5 groups by absolute effect.
+- Check: contributions + bias equal the q50 log prediction to < 1e-4 on fixed inputs, and prod(1 + effect) * exp(bias) reproduces the estimate (relative 1e-4; contributions are float32).
+
+### Why percent, not yen
+- The model is additive in log space, so effects are multiplicative on rent. A yen amount per feature would depend on the order in which effects are applied; a percent relative to the baseline does not.
+
+### Caveat
+- Effects describe how the model used each input for this estimate (attribution), not what causes rent. Correlated inputs (area and layout, municipality and walk time) can share or swap credit.
+
+### Modelling note: zeros in sparse input count as missing
+- The pipeline's ColumnTransformer outputs a sparse matrix, and XGBoost treats unstored entries as missing. So for this model a value of 0 (age 0 = 新築, floor 0, has_X = 0) takes the "missing" branch of each split. This is consistent between training and prediction, so predictions are correct as trained; explain.py passes the same sparse matrix to keep contributions faithful.
+- Densifying the matrix changes predictions: measured 0.47 log units on the 世田谷区 25 m² 1K example. The model is not changed for this; any future retraining should decide explicitly how zeros should be treated.
