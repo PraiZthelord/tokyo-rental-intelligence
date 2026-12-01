@@ -28,10 +28,8 @@ def _load_artifacts():
 	return _ARTIFACTS
 
 
-def valuate(attrs, asking_rent=None):
-	artifacts = _load_artifacts()
-	cal = artifacts["cal"]
-
+def _input_frame(attrs, cal):
+	"""Validate attrs and build the one-row model input frame (shared by valuate and explain)."""
 	if "municipality" not in attrs or attrs["municipality"] is None:
 		raise ValueError("municipality is required")
 	if "area_m2" not in attrs or attrs["area_m2"] is None:
@@ -55,7 +53,14 @@ def valuate(attrs, asking_rent=None):
 		else:
 			row[column] = np.nan
 	row["area_m2"] = area_m2
-	frame = pd.DataFrame([row], columns=columns)
+	return pd.DataFrame([row], columns=columns)
+
+
+def valuate(attrs, asking_rent=None):
+	artifacts = _load_artifacts()
+	cal = artifacts["cal"]
+	frame = _input_frame(attrs, cal)
+	area_m2 = float(frame["area_m2"].iloc[0])
 
 	def predict(model):
 		return float(np.asarray(model.predict(frame)).reshape(-1)[0])
