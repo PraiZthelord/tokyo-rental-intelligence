@@ -1,0 +1,4 @@
+{
+  "scikit-learn": "1.9.1",
+  "note": "Version stored as _sklearn_version inside models/xgb_q10/q50/q90.joblib (checked 2026-12-01). requirements.txt and requirements-dev.txt must pin the same version; tests/test_model_versions.py enforces this."
+}
