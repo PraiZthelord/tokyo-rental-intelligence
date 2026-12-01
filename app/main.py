@@ -12,6 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
 	sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.data_paths import data_available, data_dir, listings_path, valuation_path
 from app.i18n import t
 from app.map_tab import render_map
 from app.ui_text import translate_note, translate_table
@@ -22,9 +23,9 @@ from src.recommender import recommend
 
 
 logger = logging.getLogger(__name__)
-DATA_DIR = PROJECT_ROOT / "data"
-LISTINGS_PATH = DATA_DIR / "interim" / "listings_parsed_v7.csv"
-VALUATION_PATH = DATA_DIR / "interim" / "valuation_table.csv"
+DATA_DIR = data_dir()
+LISTINGS_PATH = listings_path()
+VALUATION_PATH = valuation_path()
 LAYOUTS = ["ワンルーム", "1K", "1DK", "1LDK", "2K", "2DK", "2LDK", "3K", "3DK", "3LDK", "4LDK"]
 
 
@@ -105,7 +106,7 @@ with tabs[0]:
 		try:
 			r = valuate(attrs, asking_rent or None)
 			st.session_state.result = r
-			if LISTINGS_PATH.exists():
+			if data_available(LISTINGS_PATH):
 				st.session_state.comparables = load_finder().find(attrs)
 			else:
 				st.session_state.comparables = None
@@ -129,7 +130,7 @@ with tabs[0]:
 			if comparables["p25"] > result["hi"] or comparables["p75"] < result["lo"]:
 				st.info(t(lang, "comps_differ"))
 		else:
-			if LISTINGS_PATH.exists():
+			if data_available(LISTINGS_PATH):
 				st.info(t(lang, "no_similar_listings"))
 			else:
 				st.info(t(lang, "comparables_unavailable"))
@@ -137,7 +138,7 @@ with tabs[0]:
 	st.caption(t(lang, "limits"))
 
 with tabs[1]:
-	if not VALUATION_PATH.exists():
+	if not data_available(VALUATION_PATH):
 		st.info(t(lang, "recommender_unavailable"))
 	else:
 		val = load_valuation_table()
