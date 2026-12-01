@@ -1,5 +1,7 @@
 [English](README.md) | 日本語
 
+[![tests](https://github.com/PraiZthelord/tokyo-rental-intelligence/actions/workflows/tests.yml/badge.svg)](https://github.com/PraiZthelord/tokyo-rental-intelligence/actions/workflows/tests.yml)
+
 # Tokyo Rental Intelligence（東京賃貸インテリジェンス）
 
 Tokyo Rental Intelligence は、東京の賃貸物件の市区町村・専有面積・築年数・最寄り駅からの徒歩分数・

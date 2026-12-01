@@ -1,5 +1,7 @@
 English | [日本語](README.ja.md)
 
+[![tests](https://github.com/PraiZthelord/tokyo-rental-intelligence/actions/workflows/tests.yml/badge.svg)](https://github.com/PraiZthelord/tokyo-rental-intelligence/actions/workflows/tests.yml)
+
 # Tokyo Rental Intelligence
 
 Tokyo Rental Intelligence estimates a reasonable monthly rent for a Tokyo rental from its
