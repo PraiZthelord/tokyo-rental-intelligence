@@ -18,11 +18,13 @@ from app.ui_text import translate_note, translate_table
 from src.comps import SimilarFinder
 from src.parsers import parse_rooms
 from src.predict import valuate
+from src.recommender import recommend
 
 
 logger = logging.getLogger(__name__)
 DATA_DIR = PROJECT_ROOT / "data"
 LISTINGS_PATH = DATA_DIR / "interim" / "listings_parsed_v7.csv"
+VALUATION_PATH = DATA_DIR / "interim" / "valuation_table.csv"
 LAYOUTS = ["ワンルーム", "1K", "1DK", "1LDK", "2K", "2DK", "2LDK", "3K", "3DK", "3LDK", "4LDK"]
 
 
@@ -58,12 +60,10 @@ lang = st.radio(
 st.set_page_config(page_title=t(lang, "title"), page_icon="🏠")
 st.title(t(lang, "title"))
 
-from src.recommender import recommend
-
 
 @st.cache_data
 def load_valuation_table() -> pd.DataFrame:
-	return pd.read_csv(PROJECT_ROOT / "data" / "interim" / "valuation_table.csv")
+	return pd.read_csv(VALUATION_PATH)
 
 
 tabs = st.tabs([t(lang, "predictor"), t(lang, "recommender"), t(lang, "map")])
@@ -81,7 +81,7 @@ with tabs[0]:
 			walk_min_nearest = st.number_input(t(lang, "walk_min_nearest"), min_value=0.0, value=8.0, step=1.0)
 			floor_min = st.number_input(t(lang, "floor_min"), min_value=0, value=2, step=1)
 			stories_above = st.number_input(t(lang, "stories_above"), min_value=0, value=5, step=1)
-			madori = st.selectbox(t(lang, "layout"), ["ワンルーム", "1K", "1DK", "1LDK", "2K", "2DK", "2LDK", "3LDK"])
+			madori = st.selectbox(t(lang, "layout"), LAYOUTS)
 			asking_rent = st.number_input(t(lang, "asking_rent"), min_value=0, value=0, step=5000)
 			submit = st.form_submit_button(t(lang, "estimate_rent"), type="primary")
 
@@ -137,8 +137,7 @@ with tabs[0]:
 	st.caption(t(lang, "limits"))
 
 with tabs[1]:
-	valuation_path = PROJECT_ROOT / "data" / "interim" / "valuation_table.csv"
-	if not valuation_path.exists():
+	if not VALUATION_PATH.exists():
 		st.info(t(lang, "recommender_unavailable"))
 	else:
 		val = load_valuation_table()

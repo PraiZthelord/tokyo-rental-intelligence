@@ -34,20 +34,6 @@ def _load_stats():
 	return stats
 
 
-def _selected_location(event):
-	selection = getattr(event, "selection", None)
-	if selection is None and isinstance(event, dict):
-		selection = event.get("selection")
-	points = getattr(selection, "points", None)
-	if points is None and isinstance(selection, dict):
-		points = selection.get("points")
-	if not points:
-		return None
-	point = points[0]
-	location = getattr(point, "location", None)
-	return location if location is not None else point.get("location")
-
-
 def render_map(lang):
 	geojson = _load_geojson()
 	stats = _load_stats()
@@ -117,7 +103,7 @@ def render_map(lang):
 		fitbounds="locations",
 		visible=False,
 	)
-	st.plotly_chart(fig, on_select="rerun", key="tokyo_map")
+	st.plotly_chart(fig, key="tokyo_map")
 
 	selected = st.selectbox(
 		t(lang, "map_select"),
