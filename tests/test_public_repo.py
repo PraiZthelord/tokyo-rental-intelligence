@@ -48,6 +48,30 @@ def test_no_listing_urls_or_ids_in_tracked_text():
     assert not hits, hits
 
 
+@pytest.mark.parametrize("name", ["README.md", "README.ja.md"])
+def test_readme_exists_links_demo_and_has_no_forbidden_tokens(name):
+    readme = ROOT / name
+    assert readme.is_file(), f"{name} is missing"
+    text = readme.read_text(encoding="utf-8")
+    assert "streamlit.app" in text
+    assert not FORBIDDEN.search(text)
+
+
+def _results_numbers(name, heading):
+    """Numbers (e.g. 37,948 / 79.9 / 317) in the section that starts at `heading`."""
+    text = (ROOT / name).read_text(encoding="utf-8")
+    assert heading in text, f"{heading!r} not found in {name}"
+    section = text.split(heading, 1)[1].split("\n## ", 1)[0]
+    return set(re.findall(r"\d+(?:[.,]\d+)*", section))
+
+
+def test_readme_translations_have_same_results_numbers():
+    en = _results_numbers("README.md", "\n## Results\n")
+    ja = _results_numbers("README.ja.md", "\n## 結果\n")
+    assert en, "no numbers found in the English results section"
+    assert en == ja, {"only_en": sorted(en - ja), "only_ja": sorted(ja - en)}
+
+
 @pytest.mark.parametrize("path", CLEARED_NOTEBOOKS)
 def test_listing_notebooks_have_no_outputs(path):
     nb = json.loads((ROOT / path).read_text(encoding="utf-8"))

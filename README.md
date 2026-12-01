@@ -1,0 +1,168 @@
+English | [日本語](README.ja.md)
+
+# Tokyo Rental Intelligence
+
+Tokyo Rental Intelligence estimates a reasonable monthly rent for a Tokyo rental from its
+municipality, floor area, building age, walk time to the nearest station, floor, number of stories
+and layout (madori). The model is XGBoost, trained on 183,490 deduplicated listings and validated
+with grouped cross-validation so that near-identical listings never sit on both sides of a split.
+For each property the app returns an estimate, a calibrated 80% prediction interval and,
+if you enter an asking rent, where that rent sits relative to the model's expected range.
+The app never labels a listing "overpriced". It is a Streamlit app in English and Japanese, and
+the analysis behind it (hypotheses written down before testing, including the ones that failed) is
+logged in [docs/decision.md](docs/decision.md) and [docs/hypotheses.md](docs/hypotheses.md).
+
+**Live demo:** https://tokyo-rental-intelligence.streamlit.app
+
+<!-- Screenshots: add files to docs/img/ and uncomment.
+![Predictor tab](docs/img/predictor.png)
+![Map tab](docs/img/map.png)
+![Recommender tab (local only)](docs/img/recommender_local.png)
+-->
+
+## Public demo vs local
+
+| Feature | Public demo | Local, with the private data |
+|---|---|---|
+| Predictor: estimate, 80% interval, position vs asking rent | Yes | Yes |
+| Map: median rent and rent per m² by municipality | Yes | Yes |
+| Comparables (similar listings) under the prediction | No | Yes |
+| Recommender tab | No | Yes |
+
+The public demo needs only files committed to this repo: the quantile models
+(`models/xgb_q10/q50/q90.joblib`), `models/calibration.json`, aggregate municipality statistics
+(`app/data/municipality_stats.csv`) and simplified boundaries (`app/data/tokyo_simplified.geojson`).
+
+Comparables and the recommender work on listing-level data (`data/interim/listings_parsed_v7.csv`
+and `data/interim/valuation_table.csv`). That data comes from listings scraped from a rental
+portal and is kept private, so it is gitignored. `app/main.py` checks whether those files exist.
+When they are missing, the app shows a notice in their place and the predictor and map keep
+working.
+
+## Results
+
+All numbers come from [docs/decision.md](docs/decision.md) and are in yen.
+
+**Validation design.** 5-fold `GroupKFold` on `group_coarse` = municipality | town | stories above |
+stories below (22,843 groups). 20.1% of rows are look-alikes, identical in every field except the
+listing ID, and the title-based building key under-merges: the same tower can appear under a named
+title and an auto-generated one. A random split therefore leaks. The coarse key over-merges, which
+is the safe direction. All preprocessing runs inside pipelines fitted on each training fold.
+
+**MAE by model family (GroupKFold).**
+
+| Model | MAE |
+|---|---|
+| Dummy (median) | 37,948 ± 948 |
+| Municipality median | 32,186 ± 831 |
+| Linear regression | 20,276 ± 499 |
+| Linear (log area + log target) | 12,924 ± 483 |
+| Nearest-neighbour comparables (k=10, same municipality) | 12,488 |
+| Random Forest (defaults) | 12,108 ± 243 |
+| XGBoost (defaults) | 11,303 ± 200 |
+| XGBoost + madori features | 11,179 |
+| XGBoost + madori, tuned (25-trial random search) | 10,967 |
+
+The tuned score is slightly optimistic because the parameters were selected on the same folds.
+Relative error is about 8% across most price, area and region bands. Absolute error grows with
+rent, and large units (>80 m²) and the luxury tail are the hardest.
+
+**Random KFold vs GroupKFold (MAE).**
+
+| Model | KFold (shuffled) | GroupKFold | Gap |
+|---|---|---|---|
+| Dummy (median) | 37,946 ± 362 | 37,948 ± 948 | ~0 |
+| Linear regression | 20,188 ± 101 | 20,276 ± 499 | 88 (noise) |
+| Random Forest | 7,240 ± 92 | 12,108 ± 243 | +4,868 (+67%) |
+| XGBoost | 9,691 ± 136 | 11,303 ± 200 | +1,612 (+17%) |
+
+A random split makes the tree models look better than they are, and it flips the ranking: RF wins
+under KFold, XGBoost under GroupKFold. Model choice uses GroupKFold.
+
+**80% interval coverage, before and after calibration** (quantile XGBoost on log rent, Mondrian
+conformal calibration by predicted-price band; GroupKFold, untuned quantile models, pre-tuning run):
+
+| Slice | Before | After |
+|---|---|---|
+| Overall | 79.9% | 80.2% |
+| Predicted rent >150k | 73.4% | 80.2% |
+| True rent >150k | 68.4% | 73.1% |
+| Area >80 m² | 74.4% | 77.9% |
+| Town/village (n=317) | 28.7% | 28.1% |
+| Median interval width (% of estimate) | 39.8% | 40.2% |
+
+Conformal calibration guarantees coverage by predicted band, not by true rent. Town/village
+listings are not fixed by price-band calibration, so the app labels them, and units over 80 m²,
+as low confidence. The interval file the app ships with is discussed under Known gaps.
+
+![Median rent by walk time to the nearest station](docs/walk_vs_rent.png)
+
+## Hypotheses (H1–H11)
+
+Each prediction and success criterion was written down before the test. Full detail is in
+[docs/hypotheses.md](docs/hypotheses.md).
+
+| # | Hypothesis | Outcome |
+|---|---|---|
+| H1 | Walk time affects rent nonlinearly | Detectable but negligible: walk spline −27 MAE (−0.2%) on the linear model; 5/10/15-min threshold flags do not help. |
+| H2 | Structured madori adds information beyond floor area | Weakly supported: −123 ± 94 MAE, 5/5 folds (~1.1%) with XGBoost. Not yet confirmed with repeated shuffles. |
+| H3 | New builds (新築) carry a premium beyond age 0 vs 1 | Not supported: raw median ¥108,000 (新築) vs ¥115,000 (1 year); `is_new` ablation +17 ± 34, 2/5 folds. |
+| H4 | A step at ~45 years (1981 seismic code) beyond a smooth age curve | Not detected: age is strongly nonlinear (spline −159), but the 45-year flag adds nothing beyond it. Low power (4% of rows), approximate ages, untestable for XGBoost. |
+| H5 | Random-split CV overstates performance vs grouped CV | Supported, strongly for trees: RF +67%, XGBoost +17%, linear ≈ noise. |
+| H6 | Multiple station access adds information beyond nearest walk time | Not supported: −54 ± 161, 3/5 folds (noise). |
+| H7 | A log target helps | Linear: only together with log area (20,276 → 12,924); log target alone blew up on very large units. XGBoost: 11,303 → 11,042, about 1.3× fold std, not decisive. |
+| H8 | Deposit and key money leak the target | Confirmed: 90.0% / 90.1% are exactly 1 month of rent. Excluded from features. |
+| H9 | The 新築 rent gap is explained by location mix | **Pending** (not yet run). |
+| H10 | Bus/car-only listings rent differently from walkable ones | **Pending** (not yet run). |
+| H11 | Tree models beat linear models under grouped CV | Supported: XGBoost 11,303 and RF 12,108 vs linear 20,276. |
+
+## Limitations
+
+- Renovation, orientation, structure type and negotiation room are not in the data.
+- Asking rents only, not agreed rents.
+- No listings from the island municipalities or 檜原村, so the model does not cover them.
+  Municipalities with few listings are greyed out on the map.
+- `group_coarse` can still leak slightly (the same building recorded under a different town or
+  stories value), so grouped scores may be mildly optimistic.
+- Comparables in the local app use all rows, so they are not out-of-sample. The honest accuracy
+  figures are the CV numbers above.
+
+## Known gaps
+
+- Boundary data: source and licence being confirmed (TODO before wider sharing)
+- Out-of-fold interval coverage was not re-measured with the tuned parameters. The coverage
+  table above comes from the pre-tuning run. The calibration the app ships with
+  (`models/calibration.json`, from `notebooks/08_final_fit.ipynb`) uses the tuned parameters but
+  was fitted on a single grouped 80/20 split, and its 80.0% coverage is measured on that same
+  calibration slice.
+- Screenshots in `docs/img/` are not added yet.
+
+## How to run and test
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt        # app only
+pip install -r requirements-dev.txt    # notebooks and tests
+
+python -m streamlit run app/main.py
+python -m pytest
+```
+
+Without `data/interim/`, the app runs in the same mode as the public demo. The notebooks in
+`notebooks/` (01 audit → 09 valuation table) need the private raw data and will not run from a
+clone.
+
+## Data and privacy
+
+The listing data was scraped from a rental portal. The raw file, listing URLs, listing IDs,
+titles and building keys are not published. The repo contains only code, trained models,
+municipality-level aggregates and simplified boundaries. Notebooks that displayed listing rows
+are committed without outputs. `tests/test_public_repo.py` fails if a `data/` file, an
+unexpected model file, a listing URL or ID, or notebook output from those notebooks is tracked.
+
+## Credits
+
+- Listing data: derived from SUUMO rental listings (not redistributed).
+- Boundary data: source and licence being confirmed (TODO before wider sharing)
+- Built with pandas, NumPy, scikit-learn, XGBoost, Streamlit and Plotly.

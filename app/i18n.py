@@ -77,7 +77,7 @@ TEXT = {
 		"map_n": "Listings",
 		"map_median_rent": "Median rent",
 		"map_rent_per_m2": "Rent per m²",
-		"map_credit": "Map data is based on available rental listings.",
+		"map_credit": "Map data is based on available rental listings. Boundary data: source and licence being confirmed (TODO before wider sharing).",
 		"demo_note": "Demo mode: valuation data is not available, so some features are limited.",
 	},
 	"ja": {
@@ -158,7 +158,7 @@ TEXT = {
 		"map_n": "掲載数",
 		"map_median_rent": "中央値家賃",
 		"map_rent_per_m2": "平方メートル当たり家賃",
-		"map_credit": "地図データは利用可能な賃貸掲載情報に基づいています。",
+		"map_credit": "地図データは利用可能な賃貸掲載情報に基づいています。境界データ：出典とライセンスは確認中です（広く共有する前に確認予定）。",
 		"demo_note": "デモモード：評価データがないため、一部の機能は制限されています。",
 	},
 }
