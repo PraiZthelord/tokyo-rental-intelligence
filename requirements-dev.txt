@@ -128,4 +128,3 @@ websocket-client==1.9.2
 websockets==16.0
 widgetsnbextension==4.0.16
 xgboost-cpu==3.4.1
-shapely==2.2.0
