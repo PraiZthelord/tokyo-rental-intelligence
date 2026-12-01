@@ -10,6 +10,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 # Written as regexes so this file never contains the literal strings it forbids.
 FORBIDDEN = re.compile(r"suumo\.jp|jnc_\d")
+# Local home-directory paths: a Windows drive + Users folder (raw or JSON-escaped backslashes)
+# or the macOS home root. Character class in the second branch keeps this file from matching.
+LOCAL_PATH = re.compile(r"[A-Za-z]:\\+Users\\|/User[s]/")
 ALLOWED_JOBLIB = {"models/xgb_q10.joblib", "models/xgb_q50.joblib", "models/xgb_q90.joblib"}
 # These notebooks displayed listing rows (titles, URLs); keep them output-free.
 CLEARED_NOTEBOOKS = [
@@ -44,6 +47,16 @@ def test_no_listing_urls_or_ids_in_tracked_text():
         for p in tracked_files()
         if Path(p).suffix not in BINARY
         and FORBIDDEN.search((ROOT / p).read_text(encoding="utf-8", errors="ignore"))
+    ]
+    assert not hits, hits
+
+
+def test_no_local_paths_in_tracked_text():
+    hits = [
+        p
+        for p in tracked_files()
+        if Path(p).suffix not in BINARY
+        and LOCAL_PATH.search((ROOT / p).read_text(encoding="utf-8", errors="ignore"))
     ]
     assert not hits, hits
 
