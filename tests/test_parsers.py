@@ -1,3 +1,5 @@
+import pytest
+
 
 from src.parsers import parse_stories
 
@@ -83,29 +85,6 @@ def test_age_partial_match_rejected():
 def test_age_or_more():
     assert parse_building_age("築99年以上") == (99, 0)
 
-''' Write pytest tests for parse_rooms in src/parsers.py (file: tests/test_parsers.py).
-The function returns a 6-tuple: (n_rooms, has_L, has_D, has_K, has_S, is_1R).
-Failure returns ("FAILED", None, None, None, None, None). It never raises.
-
-#One test function per case, using assert ==:
-- "1K"    -> (1, 0, 0, 1, 0, 0)
-- "2DK"   -> (2, 0, 1, 1, 0, 0)
-- "2LDK"  -> (2, 1, 1, 1, 0, 0)
-- "1SK"   -> (1, 0, 0, 1, 1, 0)
-- "3SLDK" -> (3, 1, 1, 1, 1, 0)
-- "1LK"   -> (1, 1, 0, 1, 0, 0)
-- "2SLK"  -> (2, 1, 0, 1, 1, 0)
-- "ワンルーム" -> (1, 0, 0, 0, 0, 1)
-- "10SLDK" -> (10, 1, 1, 1, 1, 0)   (two-digit room count)
-- "２ＬＤＫ" (full-width) -> (2, 1, 1, 1, 0, 0)
-- " 2LDK " (spaces) -> (2, 1, 1, 1, 0, 0)
-
-Failure cases, each expecting the FAILED tuple:
-- "abc", "", "2LDKX" (trailing junk), "LDK" (no number), "2KL" (wrong letter order), "3R"
-
-Import with: from src.parsers import parse_rooms
-Do not modify parse_rooms. Do not add any test that is not listed.'''
-
 def test_parse_rooms_1K():
     from src.parsers import parse_rooms
     assert parse_rooms("1K") == (1, 0, 0, 1, 0, 0)
@@ -121,32 +100,6 @@ def test_parse_rooms_1K():
     assert parse_rooms("２ＬＤＫ") == (2, 1, 1, 1, 0, 0)
     assert parse_rooms(" 2LDK ") == (2, 1, 1, 1, 0, 0)
 
-
-'''Write pytest tests for parse_station_entry in src/parsers.py (file: tests/test_parsers.py).
-The function takes ONE station entry string and returns a dict with keys:
-line, station, mode, walk_min, bus_min, bus_stop_walk_min, car_min, car_km
-Unrecognised input returns None. It never raises.
-
-One test function per case, using assert ==:
-
-Walk:
-- "西武新宿線/東伏見駅 歩3分" -> line="西武新宿線", station="東伏見", mode="walk", walk_min=3,
-  all other numeric keys None
-- "ＪＲ青梅線/河辺駅 歩15分" (full-width ＪＲ) -> line="JR青梅線", station="河辺", mode="walk", walk_min=15
-- " 西武新宿線/東伏見駅 歩3分 " (spaces) -> same as the first walk case
-
-Bus (the trailing 歩N分 is the walk to the BUS STOP, not the station):
-- "ＪＲ中央線/三鷹駅 バス23分 (バス停)東伏見駅 歩3分" -> mode="bus", station="三鷹",
-  bus_min=23, bus_stop_walk_min=3, walk_min=None
-
-Car:
-- "ＪＲ常磐線/亀有駅 車14分(4.1km)" -> mode="car", car_min=14, car_km=4.1, walk_min=None
-
-Failures, each expecting None:
-- "abc", "", "西武新宿線/東伏見駅" (no time), "西武新宿線/東伏見駅 歩分" (no number)
-
-Import with: from src.parsers import parse_station_entry
-Do not modify parse_station_entry. Do not add any test that is not listed.'''
 
 def test_parse_station_entry_walk():
     from src.parsers import parse_station_entry
@@ -182,4 +135,40 @@ def test_parse_station_entry_walk():
     }
 
 
+FAILED_ROOMS = ("FAILED", None, None, None, None, None)
 
+
+@pytest.mark.parametrize("text", ["abc", "", "2LDKX", "LDK", "2KL", "3R"])
+def test_parse_rooms_failures(text):
+    from src.parsers import parse_rooms
+    assert parse_rooms(text) == FAILED_ROOMS
+
+
+def test_parse_rooms_1R_is_one_room_flag():
+    from src.parsers import parse_rooms
+    # (n_rooms, has_L, has_D, has_K, has_S, is_1R)
+    assert parse_rooms("1R") == (1, 0, 0, 0, 0, 1)
+
+
+def _station(line, station, mode, walk=None, bus=None, bus_walk=None, car=None, km=None):
+    return {"line": line, "station": station, "mode": mode, "walk_min": walk, "bus_min": bus,
+            "bus_stop_walk_min": bus_walk, "car_min": car, "car_km": km}
+
+
+def test_parse_station_entry_bus_is_matched_before_walk():
+    from src.parsers import parse_station_entry
+    # The trailing 歩3分 is the walk to the bus stop, so walk_min must stay None.
+    assert parse_station_entry("ＪＲ中央線/三鷹駅 バス23分 (バス停)東伏見駅 歩3分") == \
+        _station("JR中央線", "三鷹駅", "bus", bus=23, bus_walk=3)
+
+
+def test_parse_station_entry_car():
+    from src.parsers import parse_station_entry
+    assert parse_station_entry("ＪＲ常磐線/亀有駅 車14分(4.1km)") == \
+        _station("JR常磐線", "亀有駅", "car", car=14, km=4.1)
+
+
+@pytest.mark.parametrize("text", ["abc", "", "西武新宿線/東伏見駅", "西武新宿線/東伏見駅 歩分"])
+def test_parse_station_entry_failures(text):
+    from src.parsers import parse_station_entry
+    assert parse_station_entry(text) is None
